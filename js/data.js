@@ -7,7 +7,7 @@ const CONQUER = {
    "from": "mercenary",
    "next": "templar",
    "nextName": "Templar",
-   "color": "gold",
+   "color": "deep",
    "weapon": "Two-handed sword or axe",
    "role": "Front line",
    "line": "Takes the hits so nobody else has to. Gains the most HP per level of any class.",
@@ -22,7 +22,7 @@ const CONQUER = {
    "from": "mercenary",
    "next": "slayer",
    "nextName": "Slayer",
-   "color": "blood",
+   "color": "violet",
    "weapon": "A sword or axe in each hand",
    "role": "Melee damage",
    "line": "Swings as fast as a Jester and blocks better than anyone.",
@@ -37,7 +37,7 @@ const CONQUER = {
    "from": "acrobat",
    "next": "crackshooter",
    "nextName": "Crackshooter",
-   "color": "ice",
+   "color": "orchid",
    "weapon": "Bow",
    "role": "Ranged damage",
    "line": "Stays out of reach and picks targets off before they arrive.",
@@ -52,7 +52,7 @@ const CONQUER = {
    "from": "acrobat",
    "next": "harlequin",
    "nextName": "Harlequin",
-   "color": "gold",
+   "color": "deep",
    "weapon": "Yo-yo",
    "role": "Critical hits",
    "line": "The highest critical rate in the game. Gone before you turn around.",
@@ -67,7 +67,7 @@ const CONQUER = {
    "from": "magician",
    "next": "arcanist",
    "nextName": "Arcanist",
-   "color": "blood",
+   "color": "violet",
    "weapon": "Staff",
    "role": "Area magic",
    "line": "Fire, water, wind, earth and electricity, dropped on a whole crowd.",
@@ -82,7 +82,7 @@ const CONQUER = {
    "from": "magician",
    "next": "mentalist",
    "nextName": "Mentalist",
-   "color": "ice",
+   "color": "orchid",
    "weapon": "Wand",
    "role": "Magic and control",
    "line": "Hits hard from a distance and makes closing in a bad idea.",
@@ -97,7 +97,7 @@ const CONQUER = {
    "from": "assist",
    "next": "forcemaster",
    "nextName": "Forcemaster",
-   "color": "gold",
+   "color": "deep",
    "weapon": "Knuckle",
    "role": "Close brawler",
    "line": "An Assist who decided to punch the problem instead.",
@@ -112,7 +112,7 @@ const CONQUER = {
    "from": "assist",
    "next": "seraph",
    "nextName": "Seraph",
-   "color": "blood",
+   "color": "violet",
    "weapon": "Stick and shield",
    "role": "Healer and buffs",
    "line": "Keeps the party standing. Every siege team wants one.",
@@ -126,138 +126,138 @@ const CONQUER = {
   "vagrant": {
    "name": "Vagrant",
    "tier": 0,
-   "color": "gold"
+   "color": "deep"
   },
   "mercenary": {
    "name": "Mercenary",
    "tier": 1,
-   "color": "blood",
+   "color": "violet",
    "next": "knight",
    "from": "vagrant"
   },
   "acrobat": {
    "name": "Acrobat",
    "tier": 1,
-   "color": "ice",
+   "color": "orchid",
    "next": "ranger",
    "from": "vagrant"
   },
   "assist": {
    "name": "Assist",
    "tier": 1,
-   "color": "gold",
+   "color": "deep",
    "next": "ringmaster",
    "from": "vagrant"
   },
   "magician": {
    "name": "Magician",
    "tier": 1,
-   "color": "ice",
+   "color": "orchid",
    "next": "elementor",
    "from": "vagrant"
   },
   "knight": {
    "name": "Knight",
    "tier": 2,
-   "color": "gold",
+   "color": "deep",
    "next": "templar",
    "from": "mercenary"
   },
   "templar": {
    "name": "Templar",
    "tier": 3,
-   "color": "gold",
+   "color": "deep",
    "from": "knight"
   },
   "blade": {
    "name": "Blade",
    "tier": 2,
-   "color": "blood",
+   "color": "violet",
    "next": "slayer",
    "from": "mercenary"
   },
   "slayer": {
    "name": "Slayer",
    "tier": 3,
-   "color": "blood",
+   "color": "violet",
    "from": "blade"
   },
   "ranger": {
    "name": "Ranger",
    "tier": 2,
-   "color": "ice",
+   "color": "orchid",
    "next": "crackshooter",
    "from": "acrobat"
   },
   "crackshooter": {
    "name": "Crackshooter",
    "tier": 3,
-   "color": "ice",
+   "color": "orchid",
    "from": "ranger"
   },
   "jester": {
    "name": "Jester",
    "tier": 2,
-   "color": "gold",
+   "color": "deep",
    "next": "harlequin",
    "from": "acrobat"
   },
   "harlequin": {
    "name": "Harlequin",
    "tier": 3,
-   "color": "gold",
+   "color": "deep",
    "from": "jester"
   },
   "elementor": {
    "name": "Elementor",
    "tier": 2,
-   "color": "blood",
+   "color": "violet",
    "next": "arcanist",
    "from": "magician"
   },
   "arcanist": {
    "name": "Arcanist",
    "tier": 3,
-   "color": "blood",
+   "color": "violet",
    "from": "elementor"
   },
   "psykeeper": {
    "name": "Psykeeper",
    "tier": 2,
-   "color": "ice",
+   "color": "orchid",
    "next": "mentalist",
    "from": "magician"
   },
   "mentalist": {
    "name": "Mentalist",
    "tier": 3,
-   "color": "ice",
+   "color": "orchid",
    "from": "psykeeper"
   },
   "billposter": {
    "name": "Billposter",
    "tier": 2,
-   "color": "gold",
+   "color": "deep",
    "next": "forcemaster",
    "from": "assist"
   },
   "forcemaster": {
    "name": "Forcemaster",
    "tier": 3,
-   "color": "gold",
+   "color": "deep",
    "from": "billposter"
   },
   "ringmaster": {
    "name": "Ringmaster",
    "tier": 2,
-   "color": "blood",
+   "color": "violet",
    "next": "seraph",
    "from": "assist"
   },
   "seraph": {
    "name": "Seraph",
    "tier": 3,
-   "color": "blood",
+   "color": "violet",
    "from": "ringmaster"
   }
  },

@@ -84,7 +84,7 @@
       cx.clearRect(0, 0, innerWidth, innerHeight);
       if (!pts.length) { live = false; return; }
       if (pts.length < 2) { requestAnimationFrame(paint); return; }
-      for (const [col, wide, blur] of [['rgba(90,200,235,.55)', 26, 22], ['rgba(190,245,255,.95)', 11, 8], ['#fff', 4, 0]]) {
+      for (const [col, wide, blur] of [['rgba(140,50,255,.6)', 26, 22], ['rgba(224,190,255,.95)', 11, 8], ['#fff', 4, 0]]) {
         const up = [], dn = [];
         pts.forEach((p, i) => {
           const a = pts[Math.max(0, i - 1)], b = pts[Math.min(pts.length - 1, i + 1)], l = Math.hypot(b.x - a.x, b.y - a.y) || 1;
@@ -92,7 +92,7 @@
           const nx = (-(b.y - a.y) / l) * w, ny = ((b.x - a.x) / l) * w; up.push([p.x + nx, p.y + ny]); dn.unshift([p.x - nx, p.y - ny]);
         });
         cx.beginPath(); [...up, ...dn].forEach(([x, y], i) => (i ? cx.lineTo(x, y) : cx.moveTo(x, y))); cx.closePath();
-        cx.fillStyle = col; cx.shadowColor = '#5fd3ee'; cx.shadowBlur = blur; cx.fill();
+        cx.fillStyle = col; cx.shadowColor = '#a24dff'; cx.shadowBlur = blur; cx.fill();
       }
       requestAnimationFrame(paint);
     };

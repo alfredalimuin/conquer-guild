@@ -13,7 +13,7 @@
   const swap = (panel, id) => { // the new character cuts in over the old one
     const old = $('.fig', panel); if (old && old.dataset.id === id) return;
     $$('.fig', panel).slice(0, -1).forEach((n) => n.remove());
-    panel.className = panel.className.replace(/\b(gold|blood|ice)\b/g, '').trim() + ' ' + jobs[id].color;
+    panel.className = panel.className.replace(/\b(deep|violet|orchid)\b/g, '').trim() + ' ' + jobs[id].color;
     panel.insertAdjacentHTML('beforeend', fig(id, false)); const now = panel.lastElementChild; now.dataset.id = id;
     const plate = $('.plate', panel); if (plate) panel.append(plate);
     gsap.fromTo(now, { clipPath: 'polygon(0% 0%, 0% 0%, -40% 100%, -40% 100%)', x: -50 }, { clipPath: 'polygon(0% 0%, 140% 0%, 100% 100%, -40% 100%)', x: 0, duration: 0.55, ease: 'expo.out', clearProps: 'clipPath,x' });
@@ -54,7 +54,7 @@
   if (page === 'members') {
     const line = (j) => (jobs[j].tier === 3 ? jobs[j].from : j); // a Templar counts under Knight
     const set = $('.filter .set'), list = $('.roster'), find = $('.filter input'); let cls = '';
-    const jobName = (m) => jobs[m.job].name, TINT = ['gold', 'blood', 'ice'];
+    const jobName = (m) => jobs[m.job].name, TINT = ['deep', 'violet', 'orchid'];
     set.innerHTML = '<button type="button" data-c="" class="on">Everyone</button>' + classes.map((c) => `<button type="button" data-c="${c.id}" title="${c.name} and ${c.nextName}">${icon(c.id)}${c.name}</button>`).join('');
     const draw = () => {
       const q = find.value.trim().toLowerCase();
@@ -97,7 +97,7 @@
   /* ───────── guides ───────── */
   if (page === 'guide-classes') {
     const m = (label, v, max, txt, col) => `<div><span>${label}</span><i style="--v:${(v / max) * 100};--m:${col}"></i><b>${txt}</b></div>`;
-    $('.stats').innerHTML = classes.map((c) => `<article class="stat"><div class="panel ${c.color}">${fig(c.id)}</div><div><h2 class="tall">${c.name}</h2><p class="role">${c.role}. ${c.weapon}.</p><p class="line">${c.line}</p></div><div class="meters">${m('HP per level', c.hp, 40, c.hp, 'var(--blood)')}${m('Attack speed', c.speed, 87, c.speed, 'var(--ice)')}${m('Critical rate', c.crit, 4, 'x' + c.crit, 'var(--gold)')}${m('Block', c.block, 1.2, 'x' + c.block, 'var(--bone)')}</div></article>`).join('');
+    $('.stats').innerHTML = classes.map((c) => `<article class="stat"><div class="panel ${c.color}">${fig(c.id)}</div><div><h2 class="tall">${c.name}</h2><p class="role">${c.role}. ${c.weapon}.</p><p class="line">${c.line}</p></div><div class="meters">${m('HP per level', c.hp, 40, c.hp, 'var(--violet)')}${m('Attack speed', c.speed, 87, c.speed, 'var(--orchid)')}${m('Critical rate', c.crit, 4, 'x' + c.crit, 'var(--silver)')}${m('Block', c.block, 1.2, 'x' + c.block, 'var(--pale)')}</div></article>`).join('');
     $$('.stat').forEach((s) => gsap.from($$('.meters i', s), { scaleX: 0, transformOrigin: '0 50%', duration: 0.9, ease: 'expo.out', stagger: 0.07, scrollTrigger: { trigger: s, start: 'top 85%' } }));
   }
   if (page === 'guide-jobs') {
