@@ -41,7 +41,7 @@
   });
 
   /* the sliced title: a blade line runs through the word and follows the cursor */
-  $$('.slice').forEach((s) => {
+  window.cutTitle = (s) => {
     const st = { c: 0.56, a: -5.2, gap: 0, len: 0 };
     const draw = () => {
       const w = s.offsetWidth, h = s.offsetHeight, d = Math.tan((st.a * Math.PI) / 180) * w * 0.56;
@@ -66,7 +66,8 @@
     });
     window.addEventListener('resize', () => { st.gap = wide(); draw(); });
     document.fonts && document.fonts.ready.then(draw);
-  });
+  };
+  $$('.slice').forEach(window.cutTitle);
 
   /* the torch over the hero picture */
   const pic = $('.pic');
@@ -131,12 +132,16 @@
 
   window.nextAt = (day, hour) => { const ph = new Date(Date.now() + 8 * 36e5); const t = new Date(Date.UTC(ph.getUTCFullYear(), ph.getUTCMonth(), ph.getUTCDate() + ((day - ph.getUTCDay() + 7) % 7), hour)); if (t <= ph) t.setUTCDate(t.getUTCDate() + 7); return t.getTime() - 8 * 36e5; };
   const two = (n) => String(n).padStart(2, '0');
-  /* countdown to the next confirmed guild war */
+  /* countdown to the next confirmed guild war, or to the time in the nearest data-at */
+  let started = '';
   window.tick = () => {
-    const w = WAR.next(); if (!w) return;
-    const s = Math.max(0, Math.floor((w.at - Date.now()) / 1000)), v = [Math.floor(s / 86400), Math.floor((s % 86400) / 3600), Math.floor((s % 3600) / 60), s % 60].map(two);
-    $$('[data-count]').forEach((c) => { c.textContent = c.dataset.count === 'all' ? v.join(':') : v[+c.dataset.count]; });
-    if (s === 0 && $('[data-count]')) document.dispatchEvent(new Event('wars')); // it just started
+    const n = WAR.next();
+    $$('[data-count]').forEach((c) => {
+      const box = c.closest('[data-at]'), at = box ? +box.dataset.at : n && n.at; if (!at) return;
+      const s = Math.max(0, Math.floor((at - Date.now()) / 1000)), v = [Math.floor(s / 86400), Math.floor((s % 86400) / 3600), Math.floor((s % 3600) / 60), s % 60].map(two);
+      c.textContent = c.dataset.count === 'all' ? v.join(':') : v[+c.dataset.count];
+    });
+    if (n && n.at <= Date.now() && started !== n.id) { started = n.id; document.dispatchEvent(new Event('store')); } // it just started
   };
   setInterval(window.tick, 1000);
 
