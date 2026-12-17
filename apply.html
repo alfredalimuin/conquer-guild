@@ -23,8 +23,21 @@
 <main>
 
 <section class="head" data-slash style="--op:50% 30%;--mh:44vw"><img class="bg" sizes="100vw" src="img/ankou-1400.webp" srcset="img/ankou-600.webp 600w, img/ankou-1400.webp 1400w" alt="Ankou roaring over a field of fire"><div class="shade"></div><h1 class="tall slice " aria-label="Apply"><span class="up" aria-hidden="true">Apply</span><span class="lo" aria-hidden="true">Apply</span><i class="edge" aria-hidden="true"></i></h1></section>
-<section class="apply">
-  <form novalidate>
+<section class="apply nodc">
+  <div class="dcfirst">
+    <h2 class="tall">Sign in with Discord first</h2>
+    <p>To apply to CONQUER you sign in with your Discord account. It is one click, and there is no new password to make.</p>
+    <ul>
+      <li><b>Your application is really yours</b>Nobody else can apply under your name.</li>
+      <li><b>You can come back for our answer</b>Sign in again on any device and the Members page shows where your application stands.</li>
+      <li><b>Your card stays yours</b>Once you are accepted, only you can put your character picture on it.</li>
+    </ul>
+    <p>Discord shows you what it shares with us before you agree: your username, your profile picture and your email address. We never see your password or your messages, and your email is never shown on this site.</p>
+    <button class="cta" type="button" data-signin>Sign in with Discord</button>
+    <p class="hint">No Discord account yet? <a class="textlink" href="https://discord.com/register" target="_blank" rel="noopener">Make one for free</a>, then come back here.</p>
+  </div>
+  <form novalidate hidden>
+    <p class="pvnote">Preview: the real site opens Discord at this step and fills in your Discord name for you. For now, type it below.</p>
     <div class="two">
       <div><label class="q" for="ign">Your in-game name</label><input id="ign" name="ign" type="text" maxlength="16" autocomplete="off" aria-describedby="e-ign"><span class="err" id="e-ign" role="alert"></span></div>
       <div><label class="q" for="dc">Your Discord name</label><input id="dc" name="dc" type="text" maxlength="40" autocomplete="off" aria-describedby="e-dc"><span class="err" id="e-dc" role="alert"></span></div>

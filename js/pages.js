@@ -227,6 +227,11 @@
     f.dc.addEventListener('input', () => { if (f.dc.value.trim()) $('#e-dc').textContent = ''; });
     $$('.chips').forEach((c) => c.addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b) return; const a = state[c.dataset.k], i = a.indexOf(b.textContent); i < 0 ? a.push(b.textContent) : a.splice(i, 1); b.classList.toggle('on', i < 0); b.setAttribute('aria-pressed', i < 0); if (state.play.length) $('#e-play').textContent = ''; }));
     pick(state.job);
+    /* sign in with Discord before applying. Preview: the button only opens the form. The real site sends you to Discord and comes back knowing who you are */
+    const gate = $('.dcfirst'), signed = (v) => { try { if (v) sessionStorage.setItem('conquer-dc', '1'); return sessionStorage.getItem('conquer-dc') === '1'; } catch { return !!v; } };
+    const unlock = (move) => { gate.hidden = true; f.hidden = false; $('.apply').classList.remove('nodc'); lenis.resize(); ScrollTrigger.refresh(); if (!move) return; lenis.scrollTo('.apply', { offset: -110 }); gsap.fromTo(f, { x: -60, opacity: 0 }, { x: 0, opacity: 1, duration: 0.7, ease: 'expo.out', clearProps: 'all' }); f.ign.focus({ preventScroll: true }); };
+    if (signed() || ME.player()) unlock(false);
+    $('[data-signin]').addEventListener('click', () => { signed(true); unlock(true); });
     const err = (id, msg) => { $('#e-' + id).textContent = msg; return !msg; };
     f.addEventListener('submit', (e) => {
       e.preventDefault();

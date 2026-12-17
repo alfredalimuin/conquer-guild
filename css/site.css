@@ -460,6 +460,16 @@ input[type="range"]::-moz-range-thumb { width: 26px; height: 34px; border: 0; bo
 /* apply */
 .apply { display: grid; grid-template-columns: 1.25fr 1fr; gap: calc(60 * var(--u)); padding: calc(40 * var(--u)) var(--pad) calc(130 * var(--u)); align-items: start; }
 .apply form, .apply .done { min-width: 0; }
+.dcfirst { min-width: 0; background: var(--deep); border-left: 8px solid var(--orchid); padding: clamp(20px, calc(36 * var(--u)), 42px); }
+.dcfirst h2 { font-size: clamp(44px, calc(72 * var(--u)), 86px); line-height: 0.88; }
+.dcfirst > p { color: #ddd3ee; margin-top: 16px; max-width: 620px; }
+.dcfirst ul { list-style: none; margin: 24px 0; display: grid; gap: 16px; max-width: 620px; }
+.dcfirst li { position: relative; padding-left: 28px; color: #ddd3ee; }
+.dcfirst li::before { content: ""; position: absolute; left: 2px; top: 0.4em; width: 12px; height: 12px; background: var(--violet); transform: skewX(-18deg); }
+.dcfirst li b { display: block; color: var(--pale); font-size: 19px; }
+.dcfirst .cta { margin: 26px 0 18px; }
+.apply .dcfirst .hint { margin: 0; }
+.pvnote { color: var(--haze); font-size: 15px; border-left: 3px solid var(--edge); padding-left: 12px; margin-bottom: 30px; max-width: 620px; }
 .apply fieldset { border: 0; margin-bottom: 44px; min-width: 0; }
 .apply legend, .apply .q { font-weight: 700; font-size: 20px; margin-bottom: 6px; display: block; }
 .apply .hint { color: var(--haze); font-size: 16px; margin-bottom: 12px; }
@@ -675,6 +685,8 @@ input[type="range"]::-moz-range-thumb { width: 26px; height: 34px; border: 0; bo
   .gh { margin-top: 40px; }
 
   .apply { display: flex; flex-direction: column-reverse; gap: 36px; padding: 10px var(--pad) 80px; align-items: stretch; }
+  .apply.nodc .card { display: none; } /* the notice comes first on a phone */
+  .dcfirst .cta { display: block; width: 100%; }
   .two { grid-template-columns: 1fr; }
   .ticks span:first-child, .ticks span:last-child { display: none; }
   .jobs { gap: 6px; }

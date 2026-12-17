@@ -94,7 +94,7 @@ const { WAR, GUILD, CHAT, TEAM, ME } = (() => {
     list: () => [...CONQUER.members.map((m) => ({ ...m, id: 'x-' + m.name.toLowerCase(), photo: '' })), ...read().players.filter((p) => p.status === 'accepted').map((p) => ({ id: p.id, name: p.name, job: p.job, level: p.level, rank: 'Rookie', photo: p.photo }))].sort((a, b) => RANKS.indexOf(a.rank) - RANKS.indexOf(b.rank) || b.level - a.level),
     officers: () => TEAM.list().filter((m) => RANKS.indexOf(m.rank) < 3),
     waiting: () => read().players.filter((p) => p.status === 'waiting'),
-    apply: (d) => {
+    apply: (d) => { // real site: only a signed-in Discord account may apply, and the Discord name comes from that sign-in, not from the form
       const s = read(), me = meId(s), name = cut(d.name, 16), mine = s.players.find((p) => p.id === me);
       if (!name) return 'Type your in-game name so we know who to invite.'; if (mine && mine.status === 'accepted') return 'You are already in CONQUER.';
       if (s.players.some((p) => p !== mine && p.status !== 'declined' && p.name.toLowerCase() === name.toLowerCase())) return 'Someone already applied with that name.';
