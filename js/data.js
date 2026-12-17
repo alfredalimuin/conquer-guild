@@ -115,7 +115,7 @@ const CONQUER = {
    "color": "violet",
    "weapon": "Stick and shield",
    "role": "Healer and buffs",
-   "line": "Keeps the party standing. Every siege team wants one.",
+   "line": "Keeps the party standing. Every war party wants one.",
    "hp": 34,
    "speed": 72,
    "crit": 1,
@@ -1030,15 +1030,6 @@ const CONQUER = {
   }
  ],
  "week": [
-  {
-   "id": "siege",
-   "day": 6,
-   "h": 20,
-   "title": "Guild siege",
-   "note": "Meet in town 20 minutes early for buffs.",
-   "tag": "Everyone",
-   "hot": true
-  },
   {
    "id": "meteo",
    "day": 0,

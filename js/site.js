@@ -129,14 +129,16 @@
   $$('.veil').forEach((v) => v.addEventListener('click', (e) => { if (e.target === v || e.target.closest('.x')) window.popClose(v); }));
   window.addEventListener('keydown', (e) => { if (e.key === 'Escape') $$('.veil.on').forEach(window.popClose); });
 
-  /* countdown to the next siege: Saturday 8 PM Philippine time */
   window.nextAt = (day, hour) => { const ph = new Date(Date.now() + 8 * 36e5); const t = new Date(Date.UTC(ph.getUTCFullYear(), ph.getUTCMonth(), ph.getUTCDate() + ((day - ph.getUTCDay() + 7) % 7), hour)); if (t <= ph) t.setUTCDate(t.getUTCDate() + 7); return t.getTime() - 8 * 36e5; };
   const two = (n) => String(n).padStart(2, '0');
-  const clock = $$('[data-count]');
-  if (clock.length) {
-    const tick = () => { const s = Math.max(0, Math.floor((window.nextAt(6, 20) - Date.now()) / 1000)); const v = [Math.floor(s / 86400), Math.floor((s % 86400) / 3600), Math.floor((s % 3600) / 60), s % 60].map(two); clock.forEach((c) => { if (c.dataset.count === 'all') c.textContent = v.join(':'); else c.textContent = v[+c.dataset.count]; }); };
-    tick(); setInterval(tick, 1000);
-  }
+  /* countdown to the next confirmed guild war */
+  window.tick = () => {
+    const w = WAR.next(); if (!w) return;
+    const s = Math.max(0, Math.floor((w.at - Date.now()) / 1000)), v = [Math.floor(s / 86400), Math.floor((s % 86400) / 3600), Math.floor((s % 3600) / 60), s % 60].map(two);
+    $$('[data-count]').forEach((c) => { c.textContent = c.dataset.count === 'all' ? v.join(':') : v[+c.dataset.count]; });
+    if (s === 0 && $('[data-count]')) document.dispatchEvent(new Event('wars')); // it just started
+  };
+  setInterval(window.tick, 1000);
 
   window.$ = $; window.$$ = $$; window.lenis = lenis;
 })();

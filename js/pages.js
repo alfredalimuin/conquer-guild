@@ -2,7 +2,7 @@
 (function () {
   const { classes, jobs, dungeons, members, week } = CONQUER;
   const byId = Object.fromEntries(classes.map((c) => [c.id, c]));
-  const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  const esc = WAR.esc;
   const an = (w) => (/^[AEIOU]/.test(w) ? 'an ' : 'a ') + w;
   const params = new URLSearchParams(location.search);
 
@@ -21,6 +21,18 @@
   };
 
   const page = document.body.dataset.page;
+
+  /* ───────── guild war announcement: front page, pop-up and events page ───────── */
+  const name = (t) => `<b class="tall" style="--n:${Math.max(7, t.length)}">${esc(t)}</b>`;
+  const tag = (w) => (w.example ? '<span class="sampletag">Example, until your first war is confirmed</span>' : '');
+  const VIEW = {
+    hero: (w, on) => (w ? `<span>${on ? 'Guild war today' : 'Next guild war in'}</span>${on ? '<b>It has started</b>' : '<b role="timer" data-count="all">00:00:00:00</b>'}<span class="vsl">CONQUER vs ${esc(w.guild)}${w.example ? ' (example)' : ''}</span><span>${WAR.when(w.at)}</span>` : '<span>Guild war</span><b>No date yet</b><span>Is your guild up for it?</span>'),
+    front: (w) => (w ? `<div class="vs">${name('CONQUER')}<i class="tall">vs</i>${name(w.guild)}</div><p class="on">${WAR.date(w.at)}<br>${WAR.clock(w.at)} Philippine time</p>${tag(w)}` : '<p class="on">No guild war on the calendar right now.</p>'),
+    pop: (w, on) => (w ? `<img src="img/logo-l.webp" alt="CONQUER" width="625" height="640"><p class="up">${on ? 'Guild war today' : 'Upcoming guild war'}</p><i class="tall">vs</i><div class="foe">${name(w.guild)}</div><p class="on">${WAR.when(w.at)}</p>${tag(w)}` : '<img src="img/logo-l.webp" alt="CONQUER" width="625" height="640"><p class="up">No guild war yet</p><i class="tall">vs</i><div class="foe"><b class="tall" style="--n:10">Your guild</b></div><p class="on">Want to be the next one?</p>'),
+    big: (w, on) => (w ? `<div class="units">${['days', 'hours', 'minutes', 'seconds'].map((u, i) => `<div><b data-count="${i}">00</b><span>${u}</span></div>`).join('')}</div><p class="say">${on ? 'The guild war is today:' : 'until the next guild war:'} CONQUER vs ${esc(w.guild)}${w.example ? ' (example)' : ''}, ${WAR.when(w.at)}.</p>` : '<h2 class="tall">No war yet</h2><p class="say">Is your guild up for it?<br><a class="cta dark" href="war.html">Schedule a guild war</a></p>'),
+  };
+  const paintWars = () => { const w = WAR.next(), on = w && w.at <= Date.now(); $$('[data-war]').forEach((el) => { el.innerHTML = VIEW[el.dataset.war](w, on); }); if (!on) tick(); };
+  paintWars(); document.addEventListener('wars', paintWars);
 
   /* ───────── home ───────── */
   if (page === 'home') {
@@ -48,6 +60,19 @@
     tr.addEventListener('dragstart', (e) => e.preventDefault());
     gsap.from('.item', { y: 90, opacity: 0, duration: 1, ease: 'expo.out', stagger: 0.07, scrollTrigger: { trigger: tr, start: 'top 85%' } });
     $('[data-total]').textContent = members.length;
+
+    // latest news: opens by itself once per visit, after the first sign of life (never on top of a page nobody touched yet)
+    const news = $('#news'); let seen = false; try { seen = sessionStorage.getItem('conquer-news'); } catch { /* fine */ }
+    const show = () => { popOpen(news); const box = $('.pop', news); box.tabIndex = -1; box.focus({ preventScroll: true }); gsap.from($$('.bout > *, .more > *', news), { y: 36, opacity: 0, duration: 0.7, ease: 'expo.out', stagger: 0.07, delay: 0.15, clearProps: 'transform,opacity' }); };
+    $('[data-news]').addEventListener('click', show);
+    if (!seen) {
+      const born = performance.now(), kinds = ['pointermove', 'wheel', 'touchend', 'keydown', 'scroll']; let due = false;
+      const wake = () => {
+        if (due) return; due = true; kinds.forEach((k) => window.removeEventListener(k, wake));
+        setTimeout(() => { if ($('.veil.on') || $('.sheet.on') || !$('.gate.open')) return; try { sessionStorage.setItem('conquer-news', '1'); } catch { /* fine */ } show(); }, Math.max(500, 2600 - (performance.now() - born)));
+      };
+      kinds.forEach((k) => window.addEventListener(k, wake, { passive: true }));
+    }
   }
 
   /* ───────── members ───────── */
@@ -77,10 +102,14 @@
   /* ───────── news and events ───────── */
   if (page === 'events') {
     const D = { timeZone: 'Asia/Manila' };
-    $('.rows').innerHTML = week.map((w) => ({ ...w, at: nextAt(w.day, w.h) })).sort((a, b) => a.at - b.at).map((w) => {
-      const d = new Date(w.at);
-      return `<li class="row${w.hot ? ' hot' : ''}"><time datetime="${d.toISOString()}">${d.toLocaleDateString('en-US', { ...D, weekday: 'long' })}, ${w.h - 12} PM<small>${d.toLocaleDateString('en-US', { ...D, month: 'long', day: 'numeric' })}</small></time><h3 class="tall">${w.title}</h3><p>${w.note}</p><span class="tag">${w.tag}</span></li>`;
-    }).join('');
+    const rows = () => {
+      const wars = WAR.confirmed().map((w) => ({ at: w.at, title: 'Guild war', note: `CONQUER vs ${esc(w.guild)}`, tag: w.example ? 'Example' : 'Everyone', hot: true }));
+      $('.rows').innerHTML = [...wars, ...week.map((w) => ({ ...w, at: nextAt(w.day, w.h) }))].sort((a, b) => a.at - b.at).map((w) => {
+        const d = new Date(w.at);
+        return `<li class="row${w.hot ? ' hot' : ''}"><time datetime="${d.toISOString()}">${d.toLocaleDateString('en-US', { ...D, weekday: 'long' })}, ${WAR.clock(w.at)}<small>${d.toLocaleDateString('en-US', { ...D, month: 'long', day: 'numeric' })}</small></time><h3 class="tall">${w.title}</h3><p>${w.note}</p><span class="tag">${w.tag}</span></li>`;
+      }).join('');
+    };
+    rows(); document.addEventListener('wars', rows);
     gsap.from('.row', { x: -70, opacity: 0, duration: 0.8, ease: 'expo.out', stagger: 0.07, clearProps: 'transform,opacity', scrollTrigger: { trigger: '.rows', start: 'top 88%' } });
   }
 
@@ -164,6 +193,70 @@
     });
     $('[data-copy]').addEventListener('click', async (e) => { const b = e.currentTarget, t = $('.done pre').textContent; try { await navigator.clipboard.writeText(t); } catch { const a = document.createElement('textarea'); a.value = t; document.body.append(a); a.select(); document.execCommand('copy'); a.remove(); } b.textContent = 'Copied'; setTimeout(() => { b.textContent = 'Copy my application'; }, 2000); });
     $('[data-edit]').addEventListener('click', () => { $('.done').hidden = true; f.hidden = false; lenis.resize(); lenis.scrollTo('.apply', { offset: -110 }); });
+  }
+
+  /* ───────── schedule a guild war ───────── */
+  if (page === 'war') {
+    const f = $('.war form'), grid = $('.days'), done = $('.war .done'); let day = '';
+    const today = WAR.dayOf(Date.now()), first = today.slice(0, 7), LAST = 3; let step = 0; // this month and the next three
+    const month = (n) => { const [y, m] = first.split('-').map(Number); return new Date(Date.UTC(y, m - 1 + n, 1)); };
+    const iso = (d) => d.toISOString().slice(0, 10), U = { timeZone: 'UTC' };
+    const label = (d, o) => new Date(d + 'T00:00:00Z').toLocaleDateString('en-US', { ...U, ...o });
+    const draw = (dir) => {
+      const m = month(step), y = m.getUTCFullYear(), mo = m.getUTCMonth(), len = new Date(Date.UTC(y, mo + 1, 0)).getUTCDate();
+      const taken = Object.fromEntries(WAR.confirmed().map((w) => [WAR.dayOf(w.at), w])), asked = Object.fromEntries(WAR.waiting().map((w) => [WAR.dayOf(w.at), w]));
+      $('.mo h2').textContent = m.toLocaleDateString('en-US', { ...U, month: 'long', year: 'numeric' });
+      grid.innerHTML = [...Array(len)].map((_, i) => {
+        const d = iso(new Date(Date.UTC(y, mo, i + 1))), w = taken[d], q = asked[d], past = d <= today, full = label(d, { weekday: 'long', month: 'long', day: 'numeric' });
+        return `<button type="button" data-d="${d}" style="${i ? '' : `grid-column:${m.getUTCDay() + 1}`}" class="${w ? 'taken' : q ? 'asked' : ''}${d === day ? ' on' : ''}" ${past || w ? 'disabled' : ''} aria-pressed="${d === day}" aria-label="${full}${w ? ', war with ' + esc(w.guild) + ' confirmed' : q ? ', your request is waiting' : ''}"><b>${i + 1}</b>${w ? `<small>vs ${esc(w.guild)}</small>` : q ? '<small>Waiting</small>' : ''}</button>`;
+      }).join('');
+      $('[data-step="-1"]').disabled = step === 0; $('[data-step="1"]').disabled = step === LAST;
+      if (dir) gsap.from($$('button', grid), { x: 46 * dir, opacity: 0, duration: 0.45, ease: 'expo.out', stagger: 0.008, clearProps: 'transform,opacity' });
+    };
+    $$('[data-step]').forEach((b) => b.addEventListener('click', () => { const d = +b.dataset.step; step = Math.min(LAST, Math.max(0, step + d)); draw(d); }));
+    const say = () => { $('.picked b').textContent = day ? label(day, { weekday: 'short', month: 'short', day: 'numeric' }) : 'Pick one'; $('.picked').classList.toggle('set', !!day); };
+    grid.addEventListener('click', (e) => {
+      const b = e.target.closest('button'); if (!b || b.disabled) return;
+      day = b.dataset.d; $$('button', grid).forEach((x) => { x.classList.toggle('on', x === b); x.setAttribute('aria-pressed', x === b); }); $('#e-day').textContent = ''; say();
+      gsap.fromTo('.picked b', { yPercent: 60, opacity: 0 }, { yPercent: 0, opacity: 1, duration: 0.45, ease: 'expo.out' });
+      if (matchMedia('(max-width: 767px)').matches) lenis.scrollTo('.picked', { offset: -90 });
+    });
+    const err = (id, msg) => { $('#e-' + id).textContent = msg; return !msg; };
+    ['gu', 'gl', 'gd'].forEach((k) => f[k].addEventListener('input', () => f[k].value.trim() && err(k, '')));
+    f.addEventListener('submit', (e) => {
+      e.preventDefault();
+      const v = (k) => f[k].value.trim();
+      const ok = [err('day', day ? '' : 'Pick a day on the calendar first.'), err('gu', v('gu') ? '' : 'Type the name of your guild.'), err('gl', v('gl') ? '' : 'Type the in-game name of your guild leader.'), err('gd', v('gd') ? '' : 'Type a Discord name so our leader can reach you.')];
+      if (ok.includes(false)) { const i = ok.indexOf(false), t = [$('.cal'), f.gu, f.gl, f.gd][i]; if (i) t.focus({ preventScroll: true }); lenis.scrollTo(t, { offset: -150 }); return; }
+      const w = { guild: v('gu'), leader: v('gl'), discord: v('gd'), note: v('gm'), at: WAR.time(day, +f.hr.value) };
+      WAR.ask(w);
+      $('pre', done).textContent = ['Guild war request', '', `${w.guild} vs CONQUER`, WAR.when(w.at), `Guild leader: ${w.leader}`, `Discord: ${w.discord}`, ...(w.note ? [`Message: ${w.note}`] : [])].join('\n');
+      f.hidden = true; done.hidden = false; day = ''; say(); draw(); lenis.resize(); lenis.scrollTo('.war', { offset: -100 });
+      gsap.fromTo(done, { x: 60, opacity: 0 }, { x: 0, opacity: 1, duration: 0.7, ease: 'expo.out' });
+    });
+    $('[data-again]').addEventListener('click', () => { done.hidden = true; f.hidden = false; f.gm.value = ''; lenis.resize(); });
+    draw(); say(); document.addEventListener('wars', () => draw());
+    gsap.from($$('button', grid), { y: 40, opacity: 0, duration: 0.7, ease: 'expo.out', stagger: 0.014, delay: 0.5, clearProps: 'transform,opacity' });
+  }
+
+  /* ───────── the leader's page ───────── */
+  if (page === 'leader') {
+    const said = $('.said');
+    const card = (w, st) => `<article class="req"><div class="d"><b class="tall">${WAR.date(w.at, { month: 'short', day: 'numeric' })}</b><span>${WAR.date(w.at, { weekday: 'long' })}, ${WAR.clock(w.at)}</span></div><div class="g">${name(w.guild)}<p>${w.example ? 'An example, so you can see how it looks.' : `Guild leader ${esc(w.leader)}, Discord ${esc(w.discord)}`}</p>${w.note ? `<p class="nt">${esc(w.note)}</p>` : ''}</div><div class="b">${st === 'waiting' ? `<button class="cta" type="button" data-a="confirmed" data-id="${w.id}">Confirm</button><button class="cta quiet" type="button" data-a="declined" data-id="${w.id}">Decline</button>` : `<button class="cta quiet" type="button" data-a="declined" data-id="${w.id}">Take it down</button>`}</div></article>`;
+    const draw = () => {
+      const q = WAR.waiting(), c = WAR.confirmed();
+      $('[data-list="waiting"]').innerHTML = q.length ? q.map((w) => card(w, 'waiting')).join('') : '<p class="none">No requests waiting. To try it, <a class="textlink" href="war.html">ask for a day on the calendar</a> and come back.</p>';
+      $('[data-list="confirmed"]').innerHTML = c.length ? c.map((w) => card(w, 'confirmed')).join('') : '<p class="none">No guild war is announced right now.</p>';
+      ScrollTrigger.refresh();
+    };
+    $('.lead').addEventListener('click', (e) => {
+      const b = e.target.closest('[data-a]'); if (!b) return;
+      const w = [...WAR.waiting(), ...WAR.confirmed()].find((x) => x.id === b.dataset.id), was = w && w.status, bad = WAR.answer(b.dataset.id, b.dataset.a);
+      said.hidden = false; said.classList.toggle('bad', !!bad);
+      said.innerHTML = bad ? esc(bad) : b.dataset.a === 'confirmed' ? `Confirmed. CONQUER vs ${esc(w.guild)} is on the front page. <a class="textlink" href="index.html">See it</a>` : was === 'confirmed' ? `Taken down. The war with ${esc(w.guild)} is off the front page.` : `Declined. The request from ${esc(w.guild)} is gone and was never announced.`;
+      gsap.fromTo(said, { x: -40, opacity: 0 }, { x: 0, opacity: 1, duration: 0.5, ease: 'expo.out' }); lenis.scrollTo('.lead', { offset: -110 });
+    });
+    draw(); document.addEventListener('wars', draw);
   }
 
   begin();
