@@ -70,7 +70,7 @@ const { WAR, GUILD, CHAT, TEAM, ME } = (() => {
     list: () => { const s = read(); return showEx(s) ? EX : s.guilds.filter((g) => g.status === 'approved'); },
     waiting: () => read().guilds.filter((g) => g.status === 'waiting'),
     asking: () => read().guilds.filter((g) => g.status === 'approved' && g.full === 'asked'),
-    add: (d) => {
+    add: (d) => { // real site: only a signed-in Discord account may add a guild, and it becomes that guild's leader
       const s = read(), name = cut(d.name, 24).replace(/\s+/g, ' '), same = (x) => x.toLowerCase() === name.toLowerCase();
       if (!name) return { bad: 'Type the name of your guild.' };
       if (same('CONQUER') || s.guilds.some((g) => same(g.name) && (g.status === 'approved' || g.status === 'waiting'))) return { bad: 'A guild with that name is already here.' };

@@ -32,6 +32,12 @@ window.UI = (() => {
 (function () {
   const { COLORS, SCENES, tint, crest, name, page, lock, scene, shrink, jobList, warCard, esc } = UI, { jobs } = CONQUER;
   const here = document.body.dataset.page, q = new URLSearchParams(location.search);
+  /* sign in with Discord first (apply, add your guild). Preview: the button only opens the form. The real site sends you to Discord and comes back knowing who you are */
+  const signedIn = (set) => { let on = false; try { if (set) sessionStorage.setItem('conquer-dc', '1'); on = sessionStorage.getItem('conquer-dc') === '1'; } catch { on = !!set; } return on || ME.id() !== 'visitor'; };
+  UI.dcGate = (sec, form, first) => {
+    const box = sec.querySelector('.dcfirst'), open = (move) => { box.hidden = true; form.hidden = false; sec.classList.remove('nodc'); lenis.resize(); ScrollTrigger.refresh(); if (!move) return; lenis.scrollTo(sec, { offset: -110 }); gsap.fromTo(form, { x: -60, opacity: 0 }, { x: 0, opacity: 1, duration: 0.7, ease: 'expo.out', clearProps: 'all' }); first.focus({ preventScroll: true }); };
+    if (signedIn()) open(false); box.querySelector('[data-signin]').addEventListener('click', () => { signedIn(true); open(true); });
+  };
   const on = (fn) => document.addEventListener('store', fn);
   const clock = (at) => new Date(at).toLocaleTimeString('en-US', { timeZone: 'Asia/Manila', hour: 'numeric', minute: '2-digit' });
   const rise = (els) => gsap.from(els, { y: 40, opacity: 0, duration: 0.8, ease: 'expo.out', stagger: 0.05, delay: 0.4, clearProps: 'transform,opacity' });
@@ -95,7 +101,7 @@ window.UI = (() => {
       $('[data-who]', done).textContent = GUILD.get(r.id).name; $('[data-mine]', done).href = `guild.html?g=${r.id}`;
       f.hidden = true; done.hidden = false; lenis.resize(); lenis.scrollTo('.addg', { offset: -100 }); gsap.fromTo(done, { x: -60, opacity: 0 }, { x: 0, opacity: 1, duration: 0.7, ease: 'expo.out' });
     });
-    show();
+    show(); UI.dcGate($('.addg'), f, f.gn);
   }
 
   /* ───────── a guild's own page ───────── */

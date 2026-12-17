@@ -468,8 +468,9 @@ input[type="range"]::-moz-range-thumb { width: 26px; height: 34px; border: 0; bo
 .dcfirst li::before { content: ""; position: absolute; left: 2px; top: 0.4em; width: 12px; height: 12px; background: var(--violet); transform: skewX(-18deg); }
 .dcfirst li b { display: block; color: var(--pale); font-size: 19px; }
 .dcfirst .cta { margin: 26px 0 18px; }
-.apply .dcfirst .hint { margin: 0; }
+.dcfirst .hint, .apply .dcfirst .hint { color: var(--haze); font-size: 16px; margin: 0; }
 .pvnote { color: var(--haze); font-size: 15px; border-left: 3px solid var(--edge); padding-left: 12px; margin-bottom: 30px; max-width: 620px; }
+.f .pvnote { margin-bottom: 0; }
 .apply fieldset { border: 0; margin-bottom: 44px; min-width: 0; }
 .apply legend, .apply .q { font-weight: 700; font-size: 20px; margin-bottom: 6px; display: block; }
 .apply .hint { color: var(--haze); font-size: 16px; margin-bottom: 12px; }

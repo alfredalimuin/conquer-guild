@@ -24,7 +24,20 @@
 
 <section class="head short" data-slash style="--op:50% 40%;--mh:16.4vw"><img class="bg" sizes="100vw" src="img/darkon-1600.webp" srcset="img/darkon-700.webp 700w, img/darkon-1600.webp 1600w" alt="A golden fortress above the red fields of Darkon"><div class="shade"></div><h1 class="tall slice " aria-label="Add your guild"><span class="up" aria-hidden="true">Add your guild</span><span class="lo" aria-hidden="true">Add your guild</span><i class="edge" aria-hidden="true"></i></h1></section>
 <section class="addg">
-  <form class="f" novalidate>
+  <div class="dcfirst">
+    <h2 class="tall">Sign in with Discord first</h2>
+    <p>To add your guild you sign in with your Discord account. It is one click, and there is no new password to make.</p>
+    <ul>
+      <li><b>Your guild page stays yours</b>Only you can change it, ask for guild wars and list your players.</li>
+      <li><b>Every guild war is a real one</b>Each guild here belongs to a real Discord account, and CONQUER's leader checks it before anyone sees it.</li>
+      <li><b>You can come back any time</b>Sign in again on any device to answer war requests and update your page.</li>
+    </ul>
+    <p>Discord shows you what it shares with us before you agree: your username, your profile picture and your email address. We never see your password or your messages, and your email is never shown on this site.</p>
+    <button class="cta" type="button" data-signin>Sign in with Discord</button>
+    <p class="hint">No Discord account yet? <a class="textlink" href="https://discord.com/register" target="_blank" rel="noopener">Make one for free</a>, then come back here.</p>
+  </div>
+  <form class="f" novalidate hidden>
+    <p class="pvnote">Preview: the real site opens Discord at this step and fills in your Discord name for you. For now, type it below.</p>
     <p class="lead2">Your guild gets its own page, and you can schedule guild wars once CONQUER's leader approves it.</p>
     <div><label class="q" for="gn">Guild name</label><input id="gn" name="gn" type="text" maxlength="24" autocomplete="off" aria-describedby="e-gn"><span class="err" id="e-gn" role="alert"></span></div>
     <div class="pairf"><div><label class="q" for="gl">Guild leader</label><input id="gl" name="gl" type="text" maxlength="16" autocomplete="off" placeholder="In-game name" aria-describedby="e-gl"><span class="err" id="e-gl" role="alert"></span></div>
