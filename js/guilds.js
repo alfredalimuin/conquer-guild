@@ -40,7 +40,7 @@ window.UI = (() => {
   /* ───────── preview only: try the site as someone else. The real site uses your Discord sign-in ───────── */
   document.body.insertAdjacentHTML('beforeend', '<label class="as"><span>Preview: you are</span><select aria-label="Preview the site as"></select></label>');
   const as = $('.as select');
-  const who = () => { as.innerHTML = `<option value="visitor">a visitor</option><option value="conquer">CONQUER's leader</option>${ME.choices().map((g) => `<option value="${g.id}">${esc(g.name)}'s leader</option>`).join('')}`; as.value = ME.id(); };
+  const who = () => { as.innerHTML = `<option value="visitor">a visitor</option><option value="conquer">CONQUER's leader</option>${ME.choices().map((g) => `<option value="${g.id}">${esc(g.name)}'s leader</option>`).join('')}${ME.players().map((p) => `<option value="${p.id}">${esc(p.name)}, ${p.status === 'accepted' ? 'our member' : 'applied'}</option>`).join('')}`; as.value = ME.id(); };
   as.addEventListener('change', () => ME.set(as.value)); who(); on(who);
 
   /* ───────── chat, on every page ───────── */

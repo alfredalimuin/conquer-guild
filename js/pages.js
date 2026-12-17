@@ -1,6 +1,6 @@
 // What each page does. Runs after data.js, store.js, site.js and guilds.js; every block only acts on its own page.
 (function () {
-  const { classes, jobs, dungeons, members, week } = CONQUER;
+  const { classes, jobs, dungeons, week } = CONQUER;
   const byId = Object.fromEntries(classes.map((c) => [c.id, c]));
   const esc = WAR.esc;
   const an = (w) => (/^[AEIOU]/.test(w) ? 'an ' : 'a ') + w;
@@ -9,6 +9,7 @@
   // how each character sits on its panel: size, then nudges so the face lands in the middle
   const FIG = { knight: [1.02, -8, 4], blade: [1.02, -7, 0], ranger: [0.98, 2, -6], jester: [1, -2, 0], elementor: [1, 3, 0], psykeeper: [1, 0, 0], billposter: [1, -7, 0], ringmaster: [1, -3, 0], templar: [1, 0, 0], slayer: [1, 2, 0], crackshooter: [1, 0, 0], harlequin: [1, 2, 0], arcanist: [1, -9, 0], mentalist: [1, 0, 0], forcemaster: [1, 0, 0], seraph: [1, 5, 0], mercenary: [1, 0, 0], acrobat: [1, -5, 0], assist: [0.665, -12, 0], magician: [1, 9, 0], vagrant: [1, 6, 0] };
   const fig = (id, lazy = true) => { const [s, x, y] = FIG[id]; return `<img class="fig" src="img/c/${id}.webp" alt="" draggable="false"${lazy ? ' loading="lazy"' : ''} style="--fs:${s};--fx:${x}%;--fy:${y}%">`; };
+  const face = (m, lazy = true) => (m.photo ? `<img class="own" src="${esc(m.photo)}" alt="">` : fig(m.job, lazy)); // their own picture, or the class art
   const icon = (id) => `<img src="img/i/${id}.png" width="64" height="64" alt="">`;
   const swap = (panel, id) => { // the new character cuts in over the old one
     const old = $('.fig', panel); if (old && old.dataset.id === id) return;
@@ -38,30 +39,39 @@
 
   /* ───────── home ───────── */
   if (page === 'home') {
-    const who = $('.spot .who'), picks = $('.picks'), go = $('.spot .cta');
-    picks.innerHTML = classes.map((c) => `<button type="button" data-c="${c.id}" aria-label="${c.name}" title="${c.name}">${icon(c.id)}</button>`).join('');
-    const choose = (id) => {
-      const c = byId[id];
-      $$('button', picks).forEach((b) => { b.classList.toggle('on', b.dataset.c === id); b.setAttribute('aria-pressed', b.dataset.c === id); });
-      $('.spot h2').textContent = c.name; $('.spot p').textContent = c.line; go.textContent = `Apply as ${an(c.name)}`; go.href = `apply.html?class=${id}`;
-      swap(who, id);
+    /* mini boss fight: click it down, beat your own time */
+    const raid = $('.raid'), bar = $('.hp i'), pct = $('[data-hp]'), say = $('.spot p'), HP = 80000, art = $$('.half img', raid); let hp = HP, t0 = 0, over = false;
+    const best = (v) => { try { if (v) localStorage.setItem('conquer-boss', v); return +localStorage.getItem('conquer-boss') || 0; } catch { return v || 0; } };
+    const health = () => { const p = hp / HP; gsap.to(bar, { scaleX: p, duration: 0.25, ease: 'power3.out', overwrite: true }); pct.textContent = Math.ceil(p * 100) + '%'; };
+    const rest = () => { hp = HP; t0 = 0; over = false; raid.classList.remove('dead'); health(); say.textContent = 'Hit it as fast as you can.'; gsap.to($$('.half', raid), { x: 0, y: 0, rotation: 0, duration: 0.45, ease: 'expo.out' }); };
+    const down = () => {
+      over = true; const s = (performance.now() - t0) / 1000, old = best(), first = !old || s < old; if (first) best(s.toFixed(2)); raid.classList.add('dead');
+      $('[data-time]').textContent = s.toFixed(1) + ' s'; $('[data-best]').textContent = first && old ? 'New best time' : `Best: ${(first ? s : old).toFixed(1)} s`;
+      say.innerHTML = `Down in ${s.toFixed(1)} seconds. We could use you in a guild war. <button class="textlink" type="button" data-again>Fight again</button>`;
+      gsap.to('.half.up', { x: '-9%', y: '-46%', rotation: -4, duration: 0.8, ease: 'expo.out' }); gsap.to('.half.lo', { x: '9%', y: '46%', rotation: -4, duration: 0.8, ease: 'expo.out' });
+      gsap.fromTo('.res', { scale: 1.6, opacity: 0 }, { scale: 1, opacity: 1, duration: 0.45, ease: 'expo.out', delay: 0.15 });
     };
-    picks.addEventListener('click', (e) => { const b = e.target.closest('button'); b && choose(b.dataset.c); });
-    choose('knight');
+    raid.addEventListener('click', (e) => {
+      if (over) return; if (!t0) t0 = performance.now();
+      const r = raid.getBoundingClientRect(), key = e.detail === 0, x = key ? r.width * (0.25 + Math.random() * 0.5) : e.clientX - r.left, y = key ? r.height * 0.55 : e.clientY - r.top;
+      const crit = Math.random() < 0.18, dmg = Math.round((1900 + Math.random() * 1400) * (crit ? 2.6 : 1)); hp = Math.max(0, hp - dmg); health();
+      const n = document.createElement('b'); n.className = 'dmg tall' + (crit ? ' crit' : ''); n.textContent = dmg.toLocaleString('en-US'); n.style.cssText = `left:${x}px;top:${y}px`;
+      const c = document.createElement('i'); c.className = 'cut'; c.style.cssText = `left:${x}px;top:${y}px`; raid.append(c, n);
+      gsap.fromTo(c, { xPercent: -50, rotation: -50 + Math.random() * 60, scaleX: 0, opacity: 1 }, { scaleX: 1, duration: 0.14, ease: 'power4.out' }); gsap.to(c, { opacity: 0, duration: 0.22, delay: 0.12, onComplete: () => c.remove() });
+      gsap.fromTo(n, { xPercent: -50, yPercent: -60, scale: crit ? 1.9 : 1.3 }, { scale: 1, duration: 0.2, ease: 'back.out(3)' }); gsap.to(n, { y: -70, x: (Math.random() - 0.5) * 50, opacity: 0, duration: 0.75, delay: 0.12, ease: 'power2.in', onComplete: () => n.remove() });
+      gsap.fromTo(art, { x: crit ? 14 : 7, filter: 'brightness(1.9)' }, { x: 0, filter: 'brightness(1)', duration: 0.3, ease: 'elastic.out(1.2, 0.3)', overwrite: true });
+      if (!hp) down();
+    });
+    say.addEventListener('click', (e) => { if (e.target.closest('[data-again]')) { rest(); raid.focus({ preventScroll: true }); } });
 
-    const tr = $('.track');
-    tr.innerHTML = classes.map((c) => `<a class="item" href="apply.html?class=${c.id}" draggable="false"><div class="panel ${c.color}">${fig(c.id)}<span class="ic">${icon(c.id)}</span><span class="go">Apply as ${an(c.name)}</span></div><h3 class="tall">${c.name}</h3><p>${c.role}. Becomes ${c.nextName} at 165.</p></a>`).join('');
-    const bar = $('.bar');
-    const progress = () => { const max = tr.scrollWidth - tr.clientWidth, seen = tr.clientWidth / tr.scrollWidth; bar.style.setProperty('--p', max > 0 ? seen + (1 - seen) * (tr.scrollLeft / max) : 1); };
-    let down = false, sx = 0, sl = 0, moved = 0, lx = 0, sp = 0, glide;
-    tr.addEventListener('scroll', progress, { passive: true }); window.addEventListener('resize', progress); progress();
-    tr.addEventListener('pointerdown', (e) => { if (e.pointerType !== 'mouse') return; down = true; moved = 0; sx = lx = e.clientX; sl = tr.scrollLeft; sp = 0; glide && glide.kill(); });
-    window.addEventListener('pointermove', (e) => { if (!down) return; const dx = e.clientX - sx; moved = Math.max(moved, Math.abs(dx)); if (moved > 6) tr.classList.add('dragging'); sp = e.clientX - lx; lx = e.clientX; tr.scrollLeft = sl - dx; });
-    window.addEventListener('pointerup', () => { if (!down) return; down = false; if (moved > 6) glide = gsap.to(tr, { scrollLeft: tr.scrollLeft - sp * 14, duration: 0.9, ease: 'power3.out' }); setTimeout(() => tr.classList.remove('dragging'), 0); });
-    tr.addEventListener('click', (e) => { if (moved > 6) { e.preventDefault(); e.stopPropagation(); moved = 0; } }, true);
-    tr.addEventListener('dragstart', (e) => e.preventDefault());
-    gsap.from('.item', { y: 90, opacity: 0, duration: 1, ease: 'expo.out', stagger: 0.07, scrollTrigger: { trigger: tr, start: 'top 85%' } });
-    $('[data-total]').textContent = members.length;
+    const crew = $('[data-crew]'), TINT = ['deep', 'orchid', 'violet'];
+    const officers = () => {
+      const l = TEAM.officers(), all = TEAM.list().length, rest = all - l.length;
+      crew.innerHTML = l.map((m, i) => `<a class="mate${i ? '' : ' boss'}" href="members.html?m=${m.id}"><div class="panel ${i ? TINT[i % 3] : 'violet'}">${face(m)}<span class="rank">${m.rank === 'Master' ? 'Guild leader' : 'Officer'}</span></div><h3 class="tall">${esc(m.name)} <span>${m.level}</span></h3><p>${m.rank}, ${jobs[m.job].name}</p></a>`).join('') + `<div class="rest">${rest ? `<p class="tall">And ${rest} more</p>` : ''}<a class="cta" href="members.html">See all members</a></div>`;
+      $('[data-total]').textContent = all;
+    };
+    officers(); document.addEventListener('store', officers);
+    gsap.from('.crewg > *', { y: 90, opacity: 0, duration: 1, ease: 'expo.out', stagger: 0.07, scrollTrigger: { trigger: crew, start: 'top 85%' } });
 
     // latest news: opens by itself once per visit, after the first sign of life (never on top of a page nobody touched yet)
     const news = $('#news'); let seen = false; try { seen = sessionStorage.getItem('conquer-news'); } catch { /* fine */ }
@@ -81,24 +91,60 @@
   if (page === 'members') {
     const line = (j) => (jobs[j].tier === 3 ? jobs[j].from : j); // a Templar counts under Knight
     const set = $('.filter .set'), list = $('.roster'), find = $('.filter input'); let cls = '';
-    const jobName = (m) => jobs[m.job].name, TINT = ['deep', 'violet', 'orchid'];
+    let shown = []; const jobName = (m) => jobs[m.job].name, TINT = ['deep', 'violet', 'orchid'];
     set.innerHTML = '<button type="button" data-c="" class="on">Everyone</button>' + classes.map((c) => `<button type="button" data-c="${c.id}" title="${c.name} and ${c.nextName}">${icon(c.id)}${c.name}</button>`).join('');
-    const draw = () => {
+    const draw = (still) => {
       const q = find.value.trim().toLowerCase();
-      const got = members.filter((m) => (!cls || line(m.job) === cls) && (!q || [m.name, jobName(m), m.rank].join(' ').toLowerCase().includes(q)));
-      list.innerHTML = got.length ? got.map((m, i) => `<button type="button" class="mate" data-n="${m.name}" data-col="${TINT[i % 3]}"><div class="panel ${TINT[i % 3]}">${fig(m.job)}<span class="rank">${m.rank}</span></div><h2 class="tall">${m.name} <span>${m.level}</span></h2><p>${jobName(m)}</p></button>`).join('') : '<p class="none">No member matches that. Clear the search or pick another class.</p>';
-      gsap.fromTo('.mate', { y: 46, opacity: 0 }, { y: 0, opacity: 1, duration: 0.7, ease: 'expo.out', stagger: 0.035, clearProps: 'transform,opacity' });
+      const got = shown = TEAM.list().filter((m) => (!cls || line(m.job) === cls) && (!q || [m.name, jobName(m), m.rank].join(' ').toLowerCase().includes(q)));
+      list.innerHTML = got.length ? got.map((m, i) => `<button type="button" class="mate" data-m="${m.id}" data-col="${TINT[i % 3]}"><div class="panel ${TINT[i % 3]}">${face(m)}<span class="rank">${m.rank}</span></div><h2 class="tall">${esc(m.name)} <span>${m.level}</span></h2><p>${jobName(m)}</p></button>`).join('') : '<p class="none">No member matches that. Clear the search or pick another class.</p>';
+      if (!still) gsap.fromTo('.mate', { y: 46, opacity: 0 }, { y: 0, opacity: 1, duration: 0.7, ease: 'expo.out', stagger: 0.035, clearProps: 'transform,opacity' });
       ScrollTrigger.refresh();
     };
     set.addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b) return; cls = b.dataset.c; $$('button', set).forEach((x) => x.classList.toggle('on', x === b)); draw(); });
-    find.addEventListener('input', draw);
+    find.addEventListener('input', () => draw());
     const pop = $('#mate');
-    list.addEventListener('click', (e) => {
-      const b = e.target.closest('.mate'); if (!b) return; const m = members.find((x) => x.name === b.dataset.n), c = byId[line(m.job)];
-      $('.pop', pop).innerHTML = `<div class="panel ${b.dataset.col}">${fig(m.job, false)}</div><div class="info"><button class="x" type="button" aria-label="Close">&times;</button><h2 class="tall">${m.name}</h2><dl><div><dt>Rank</dt><dd>${m.rank}</dd></div><div><dt>Class</dt><dd>${jobName(m)}</dd></div><div><dt>Level</dt><dd>${m.level}</dd></div><div><dt>Role</dt><dd>${c.role}</dd></div><div><dt>Weapon</dt><dd>${c.weapon}</dd></div></dl><a class="cta" href="apply.html?class=${c.id}">Join as ${an(c.name)}</a></div>`;
+    const card = (m, col) => {
+      const c = byId[line(m.job)], own = ME.id() === m.id; // a first-job player has no class page yet
+      $('.pop', pop).innerHTML = `<div class="panel ${col}">${face(m, false)}</div><div class="info"><button class="x" type="button" aria-label="Close">&times;</button><h2 class="tall" style="--n:${Math.max(7, m.name.length)}">${esc(m.name)}</h2><dl><div><dt>Rank</dt><dd>${m.rank}</dd></div><div><dt>Class</dt><dd>${jobName(m)}</dd></div><div><dt>Level</dt><dd>${m.level}</dd></div>${c ? `<div><dt>Role</dt><dd>${c.role}</dd></div><div><dt>Weapon</dt><dd>${c.weapon}</dd></div>` : ''}</dl>${own ? '<button class="cta" type="button" data-mine>Change my picture</button>' : c ? `<a class="cta" href="apply.html?class=${c.id}">Join as ${an(c.name)}</a>` : '<a class="cta" href="apply.html">Apply to CONQUER</a>'}</div>`;
       popOpen(pop);
+    };
+    list.addEventListener('click', (e) => { const b = e.target.closest('.mate'), m = b && shown.find((x) => x.id === b.dataset.m); if (m) card(m, b.dataset.col); });
+    pop.addEventListener('click', (e) => { if (!e.target.closest('[data-mine]')) return; popClose(pop); lenis.scrollTo('.mine', { offset: -100 }); });
+    draw(); document.addEventListener('store', () => draw(true));
+    const from = params.get('m') && TEAM.list().find((m) => m.id === params.get('m')); if (from) setTimeout(() => card(from, 'violet'), 900); // came from the front page
+
+    /* your own picture: choose it, drag and zoom it inside the card, save */
+    const mine = $('.mine'), W = 720, HH = 864; let sig = '', cut = null;
+    const own = () => {
+      const p = ME.player(), now = p ? [p.id, p.status, p.photo.length, p.photo.slice(-24)].join() : ''; if (now === sig) return; sig = now; cut = null; mine.hidden = !p; if (!p) return;
+      mine.innerHTML = p.status !== 'accepted' ? `<div class="mtxt"><h2 class="tall">Thanks, ${esc(p.name)}</h2><p>Your application is waiting for an answer. Once you are accepted, you can put your own character picture here.</p></div>`
+        : `<div class="frame panel violet" tabindex="-1">${face(p, false)}</div><div class="mtxt"><h2 class="tall">This is your card, ${esc(p.name)}</h2><p>Put your own character on it. A screenshot from the game works well.</p><label class="q" for="pic">${p.photo ? 'Choose another picture' : 'Choose a picture'}</label><input id="pic" type="file" accept="image/*"><span class="err" role="alert"></span><div class="adj" hidden><p class="hint">Drag the picture to move it.</p><label class="q" for="zoom">Zoom</label><input id="zoom" type="range" min="1" max="5" step="0.01" value="1"><div class="acts"><button class="cta" type="button" data-save>Save my picture</button><button class="cta quiet" type="button" data-cancel>Cancel</button></div></div>${p.photo ? '<button class="textlink" type="button" data-default>Use the class picture again</button>' : ''}</div>`;
+      ScrollTrigger.refresh();
+    };
+    const place = () => { // keeps the picture covering the whole card
+      const box = $('.frame', mine), k = Math.max(W / cut.im.naturalWidth, HH / cut.im.naturalHeight) * cut.z; cut.w = cut.im.naturalWidth * k; cut.h = cut.im.naturalHeight * k;
+      cut.x = Math.min(0, Math.max(W - cut.w, cut.x)); cut.y = Math.min(0, Math.max(HH - cut.h, cut.y)); const s = box.clientWidth / W;
+      Object.assign(cut.im.style, { width: cut.w * s + 'px', height: cut.h * s + 'px', transform: `translate(${cut.x * s}px, ${cut.y * s}px)` }); $('#zoom').style.setProperty('--f', ((cut.z - 1) / 4) * 100);
+    };
+    mine.addEventListener('change', (e) => {
+      if (e.target.id !== 'pic' || !e.target.files[0]) return; const er = $('.err', mine), im = new Image(); er.textContent = '';
+      im.onerror = () => { er.textContent = 'This browser cannot open that picture. Try a JPG or PNG.'; e.target.value = ''; };
+      im.onload = () => { if (!im.naturalWidth) return im.onerror(); im.className = 'raw'; im.alt = ''; im.draggable = false; const box = $('.frame', mine); $$('.raw', box).forEach((x) => x.remove()); box.append(im); box.classList.add('live'); box.tabIndex = 0; cut = { im, z: 1, x: 0, y: 0 }; const k = Math.max(W / im.naturalWidth, HH / im.naturalHeight); cut.x = (W - im.naturalWidth * k) / 2; cut.y = (HH - im.naturalHeight * k) / 2; $('#zoom').value = 1; $('.adj', mine).hidden = false; place(); ScrollTrigger.refresh(); };
+      im.src = URL.createObjectURL(e.target.files[0]);
     });
-    draw();
+    mine.addEventListener('input', (e) => { if (e.target.id !== 'zoom' || !cut) return; const z = +e.target.value, r = z / cut.z; cut.x = W / 2 - (W / 2 - cut.x) * r; cut.y = HH / 2 - (HH / 2 - cut.y) * r; cut.z = z; place(); }); // zooms around the middle
+    let grab = null; const step = () => W / $('.frame', mine).clientWidth;
+    mine.addEventListener('pointerdown', (e) => { if (!cut || !e.target.closest('.frame')) return; e.preventDefault(); grab = { x: e.clientX, y: e.clientY }; });
+    window.addEventListener('pointermove', (e) => { if (!grab || !cut) return; cut.x += (e.clientX - grab.x) * step(); cut.y += (e.clientY - grab.y) * step(); grab = { x: e.clientX, y: e.clientY }; place(); });
+    ['pointerup', 'pointercancel'].forEach((k) => window.addEventListener(k, () => { grab = null; }));
+    mine.addEventListener('keydown', (e) => { const d = { ArrowLeft: [-20, 0], ArrowRight: [20, 0], ArrowUp: [0, -20], ArrowDown: [0, 20] }[e.key]; if (!d || !cut || !e.target.closest('.frame')) return; e.preventDefault(); cut.x += d[0]; cut.y += d[1]; place(); });
+    window.addEventListener('resize', () => cut && place());
+    mine.addEventListener('click', (e) => {
+      const b = e.target.closest('button'); if (!b) return; const er = $('.err', mine);
+      if ('cancel' in b.dataset) { sig = ''; own(); } if ('default' in b.dataset) er.textContent = TEAM.photo(ME.id(), '');
+      if ('save' in b.dataset) { const c = document.createElement('canvas'); c.width = W; c.height = HH; const x = c.getContext('2d'); x.fillStyle = '#160a28'; x.fillRect(0, 0, W, HH); x.drawImage(cut.im, cut.x, cut.y, cut.w, cut.h); const bad = TEAM.photo(ME.id(), c.toDataURL('image/jpeg', 0.8)); er.textContent = bad; }
+    });
+    own(); document.addEventListener('store', own);
   }
 
   /* ───────── news and events ───────── */
@@ -189,6 +235,7 @@
       const lines = ['Application to CONQUER', '', `Name: ${f.ign.value.trim()}`, `Level: ${state.level}`, `Class: ${jobs[state.job].name}`, `Discord: ${f.dc.value.trim()}`, `Plays: ${state.play.join(', ')}`];
       if (state.want.length) lines.push(`Wants to: ${state.want.join(', ')}`);
       if (f.msg.value.trim()) lines.push(`Message: ${f.msg.value.trim()}`);
+      const bad = TEAM.apply({ name: f.ign.value, level: state.level, job: state.job, discord: f.dc.value, play: state.play, want: state.want, msg: f.msg.value }); if (bad) { err('ign', bad); lenis.scrollTo(f.ign, { offset: -180 }); return; }
       const text = lines.join('\n');
       $('.done pre').textContent = text; f.hidden = true; $('.done').hidden = false; lenis.resize(); lenis.scrollTo('.apply', { offset: -110 });
       gsap.fromTo('.done', { x: -60, opacity: 0 }, { x: 0, opacity: 1, duration: 0.7, ease: 'expo.out' });
@@ -251,10 +298,12 @@
 
   /* ───────── the leader's page ───────── */
   if (page === 'leader') {
-    const said = $('.said'), desk = $('.desk'), door = $('.lead .need'), NONE = { guilds: 'No new guilds waiting. To try it, <a class="textlink" href="add-guild.html">add a guild</a> and come back.', waiting: 'No guild war requests waiting.', full: 'Nobody is asking for the full page.', confirmed: 'No guild war is announced right now.', all: 'No other guilds yet.' };
+    const said = $('.said'), desk = $('.desk'), door = $('.lead .need'), NONE = { players: 'No applications waiting. To try it, <a class="textlink" href="apply.html">apply as a player</a> and come back.', guilds: 'No new guilds waiting. To try it, <a class="textlink" href="add-guild.html">add a guild</a> and come back.', waiting: 'No guild war requests waiting.', full: 'Nobody is asking for the full page.', confirmed: 'No guild war is announced right now.', all: 'No other guilds yet.' };
     const btn = (what, id, label, quiet) => `<button class="cta${quiet ? ' quiet' : ''}" type="button" data-do="${what}" data-id="${id}">${label}</button>`;
     const gcard = (g, b) => `<article class="req"><div class="d">${crest(g)}</div><div class="g">${name(g.name)}<p>${g.example ? 'An example, until you approve the first guild.' : `Leader ${esc(g.leader)}, Discord ${esc(g.discord)}`}</p>${g.about && !g.example ? `<p class="nt">${esc(g.about)}</p>` : ''}<a class="textlink" href="guild.html?g=${g.id}">See the page</a></div><div class="b">${b}</div></article>`;
+    const pcard = (p) => `<article class="req"><div class="d"><span class="mini panel ${jobs[p.job].color}">${face(p)}</span></div><div class="g">${name(p.name)}<p>Level ${p.level} ${jobs[p.job].name}, Discord ${esc(p.discord)}</p><p>Plays: ${esc(p.play.join(', '))}${p.want.length ? `. Wants: ${esc(p.want.join(', '))}` : ''}</p>${p.msg ? `<p class="nt">${esc(p.msg)}</p>` : ''}</div><div class="b">${btn('accept', p.id, 'Accept')}${btn('turndown', p.id, 'Decline', 1)}</div></article>`;
     const LIST = {
+      players: () => TEAM.waiting().map(pcard),
       guilds: () => GUILD.waiting().map((g) => gcard(g, btn('approve', g.id, 'Approve') + btn('refuse', g.id, 'Decline', 1))),
       waiting: () => WAR.waiting('conquer').map((w) => warCard(w, btn('confirmed', w.id, 'Confirm') + btn('declined', w.id, 'Decline', 1))),
       full: () => GUILD.asking().map((g) => gcard(g, btn('unlock', g.id, 'Unlock full page') + btn('lock', g.id, 'Not now', 1))),
@@ -270,9 +319,9 @@
     $('.lead').addEventListener('click', (e) => {
       const b = e.target.closest('[data-do]'); if (!b) return; const k = b.dataset.do, id = b.dataset.id;
       if (k === 'remove' && !b.dataset.sure) { b.dataset.sure = '1'; b.textContent = 'Remove for good?'; setTimeout(() => { if (b.isConnected) { delete b.dataset.sure; b.textContent = 'Remove'; } }, 4000); return; }
-      const w = [...WAR.waiting('conquer'), ...WAR.confirmed()].find((x) => x.id === id), g = GUILD.get(id), who = esc(w ? w.title : g ? g.name : '');
-      const bad = { approve: () => GUILD.answer(id, 'approved'), refuse: () => GUILD.answer(id, 'declined'), remove: () => GUILD.answer(id, 'removed'), unlock: () => GUILD.unlock(id, true), lock: () => GUILD.unlock(id, false), confirmed: () => WAR.answer(id, 'confirmed'), declined: () => WAR.answer(id, 'declined'), takedown: () => WAR.answer(id, 'declined') }[k]();
-      const good = { approve: `Approved. ${who} is on the site and can schedule guild wars. <a class="textlink" href="guilds.html">See all guilds</a>`, refuse: `Declined. ${who} was never shown to anyone.`, remove: `Removed. ${who} and its guild wars are off the site.`, unlock: `Unlocked. ${who} has the full page now.`, lock: `${who} has the small page.`, confirmed: `Confirmed. ${who} is on the front page. <a class="textlink" href="index.html">See it</a>`, declined: `Declined. ${who} was never announced.`, takedown: `Taken down. ${who} is off the front page.` }[k];
+      const w = [...WAR.waiting('conquer'), ...WAR.confirmed()].find((x) => x.id === id), g = GUILD.get(id), pl = TEAM.waiting().find((x) => x.id === id), who = esc(w ? w.title : pl ? pl.name : g ? g.name : '');
+      const bad = { accept: () => TEAM.answer(id, 'accepted'), turndown: () => TEAM.answer(id, 'declined'), approve: () => GUILD.answer(id, 'approved'), refuse: () => GUILD.answer(id, 'declined'), remove: () => GUILD.answer(id, 'removed'), unlock: () => GUILD.unlock(id, true), lock: () => GUILD.unlock(id, false), confirmed: () => WAR.answer(id, 'confirmed'), declined: () => WAR.answer(id, 'declined'), takedown: () => WAR.answer(id, 'declined') }[k]();
+      const good = { accept: `Accepted. ${who} is on the members page and can add a picture now. <a class="textlink" href="members.html">See all members</a>`, turndown: `Declined. ${who} is not on the site.`, approve: `Approved. ${who} is on the site and can schedule guild wars. <a class="textlink" href="guilds.html">See all guilds</a>`, refuse: `Declined. ${who} was never shown to anyone.`, remove: `Removed. ${who} and its guild wars are off the site.`, unlock: `Unlocked. ${who} has the full page now.`, lock: `${who} has the small page.`, confirmed: `Confirmed. ${who} is on the front page. <a class="textlink" href="index.html">See it</a>`, declined: `Declined. ${who} was never announced.`, takedown: `Taken down. ${who} is off the front page.` }[k];
       said.hidden = false; said.classList.toggle('bad', !!bad); said.innerHTML = bad ? esc(bad) : good;
       gsap.fromTo(said, { x: -40, opacity: 0 }, { x: 0, opacity: 1, duration: 0.5, ease: 'expo.out' }); lenis.scrollTo('.lead', { offset: -110 });
     });

@@ -1,11 +1,11 @@
-// Everything the site remembers: guilds, guild wars, the chat, and who is looking.
+// Everything the site remembers: our players, guilds, guild wars, the chat, and who is looking.
 // PREVIEW: it is all kept in this browser only. When the site gets its database, only this file changes.
 // Every change returns '' when it worked, or a sentence to show when it did not.
-const { WAR, GUILD, CHAT, ME } = (() => {
+const { WAR, GUILD, CHAT, TEAM, ME } = (() => {
   const KEY = 'conquer-site', H = 36e5, DAY = 24 * H, M = { timeZone: 'Asia/Manila' };
   const HUGOT = 5; // players a guild may pull in from outside, per war
   const FULL = 'This device has no room left for more pictures. Remove one first.';
-  const blank = () => ({ guilds: [], wars: [], chat: [], me: 'visitor', hide: false });
+  const blank = () => ({ guilds: [], wars: [], chat: [], players: [], me: 'visitor', hide: false });
   let mem = null, now = null; // mem: used when the browser blocks storage. now: the copy in use, read again after another tab changes it
   const load = () => { try { return { ...blank(), ...JSON.parse(localStorage.getItem(KEY)) }; } catch { return mem || blank(); } };
   const read = () => now || (now = load());
@@ -44,9 +44,9 @@ const { WAR, GUILD, CHAT, ME } = (() => {
   };
   const showEx = (s) => !s.hide && !s.guilds.some((g) => g.status === 'approved');
 
-  /* ───────── who is looking: 'visitor', 'conquer' (our leader) or the id of a guild (its leader) ───────── */
+  /* ───────── who is looking: 'visitor', 'conquer' (our leader), the id of a guild (its leader) or of a player ───────── */
   const find = (s, gid) => (gid === 'conquer' ? HOME : s.guilds.find((g) => g.id === gid && g.status !== 'removed') || EX.find((g) => g.id === gid) || null);
-  const meId = (s = read()) => (s.me === 'conquer' || s.guilds.some((g) => g.id === s.me && g.status !== 'removed' && g.status !== 'declined') ? s.me : 'visitor');
+  const meId = (s = read()) => (s.me === 'conquer' || s.guilds.some((g) => g.id === s.me && g.status !== 'removed' && g.status !== 'declined') || s.players.some((p) => p.id === s.me && p.status !== 'declined') ? s.me : 'visitor');
   const can = (s = read()) => { const g = find(s, meId(s)); return !!g && g.status === 'approved'; };
   const boss = (s = read()) => meId(s) === 'conquer';
   const ONLY = "Only CONQUER's leader can do that.", OWN = 'Only the leader of that guild can do that.';
@@ -54,6 +54,7 @@ const { WAR, GUILD, CHAT, ME } = (() => {
     id: () => meId(), boss: () => boss(), can: () => can(), guild: () => find(read(), meId()),
     set: (v) => write({ ...read(), me: v }),
     choices: () => read().guilds.filter((g) => g.status === 'approved' || g.status === 'waiting'),
+    player: () => { const s = read(); return s.players.find((p) => p.id === meId(s)) || null; }, players: () => read().players.filter((p) => p.status !== 'declined'),
   };
 
   /* ───────── guilds ───────── */
@@ -84,6 +85,24 @@ const { WAR, GUILD, CHAT, ME } = (() => {
     put: (gid, kind, d) => edit(gid, false, (g) => { if (g[kind].length >= KINDS[kind]) return `There is room for ${KINDS[kind]} here. Remove one first.`; g[kind].unshift({ ...d, id: id('i'), at: Date.now() }); }),
     drop: (gid, kind, iid) => edit(gid, false, (g) => { g[kind] = g[kind].filter((x) => x.id !== iid); }),
     apply: (gid, d) => { if (gid.startsWith('ex-')) return 'This is an example guild, so nobody would read it.'; const s = read(), g = s.guilds.find((x) => x.id === gid); if (!g || g.status !== 'approved' || g.full !== 'yes') return 'This guild is not taking applications here.'; g.people.unshift({ id: id('a'), name: cut(d.name, 16), job: d.job, level: d.level, discord: cut(d.discord, 40), msg: cut(d.msg, 300), at: Date.now() }); return write(s); },
+  };
+
+  /* ───────── CONQUER's own players: apply, get accepted, then put up your own picture ───────── */
+  const RANKS = ['Master', 'Kingpin', 'Captain', 'Supporter', 'Rookie'];
+  const TEAM = {
+    // the names in data.js, then everyone our leader accepted
+    list: () => [...CONQUER.members.map((m) => ({ ...m, id: 'x-' + m.name.toLowerCase(), photo: '' })), ...read().players.filter((p) => p.status === 'accepted').map((p) => ({ id: p.id, name: p.name, job: p.job, level: p.level, rank: 'Rookie', photo: p.photo }))].sort((a, b) => RANKS.indexOf(a.rank) - RANKS.indexOf(b.rank) || b.level - a.level),
+    officers: () => TEAM.list().filter((m) => RANKS.indexOf(m.rank) < 3),
+    waiting: () => read().players.filter((p) => p.status === 'waiting'),
+    apply: (d) => {
+      const s = read(), me = meId(s), name = cut(d.name, 16), mine = s.players.find((p) => p.id === me);
+      if (!name) return 'Type your in-game name so we know who to invite.'; if (mine && mine.status === 'accepted') return 'You are already in CONQUER.';
+      if (s.players.some((p) => p !== mine && p.status !== 'declined' && p.name.toLowerCase() === name.toLowerCase())) return 'Someone already applied with that name.';
+      const p = { name, level: d.level, job: d.job, discord: cut(d.discord, 40), play: d.play, want: d.want, msg: cut(d.msg, 600), at: Date.now(), status: 'waiting', photo: '' };
+      if (mine) Object.assign(mine, p); else { p.id = id('p'); s.players.push(p); s.me = p.id; } return write(s); // sending again replaces your waiting application
+    },
+    answer: (pid, status) => { const s = read(); if (!boss(s)) return ONLY; const p = s.players.find((x) => x.id === pid); if (!p) return 'That application is gone. Reload the page.'; p.status = status; return write(s); },
+    photo: (pid, url) => { const s = read(), p = s.players.find((x) => x.id === pid); if (!p || meId(s) !== pid) return 'Only that player can change this picture.'; if (p.status !== 'accepted') return 'You can add a picture once you are accepted.'; p.photo = url; return write(s); },
   };
 
   /* ───────── guild wars ───────── */
@@ -139,5 +158,5 @@ const { WAR, GUILD, CHAT, ME } = (() => {
     say: (text) => { const s = read(), g = find(s, meId(s)), t = cut(text, 200); if (!can(s)) return 'Only approved guilds can write here.'; if (!t) return 'Type a message first.'; s.chat.push({ id: id('c'), from: g.id, by: g.home ? 'CONQUER' : `${g.leader}, ${g.name}`, at: Date.now(), text: t }); s.chat = s.chat.slice(-100); return write(s); },
     drop: (cid) => { const s = read(); if (!boss(s)) return ONLY; s.chat = s.chat.filter((m) => m.id !== cid); return write(s); },
   };
-  return { WAR, GUILD, CHAT, ME };
+  return { WAR, GUILD, CHAT, TEAM, ME };
 })();
